@@ -1,7 +1,12 @@
 [project]
 name = "textual-pokedex"
 version = "0.1.0"
-description = "Add your description here"
+description = "A premium-inspired Pokémon Pokédex built with Textual"
 readme = "README.md"
 requires-python = ">=3.13"
-dependencies = []
+dependencies = [
+    "httpx>=0.28.0",
+    "pillow>=10.4.0",
+    "rich>=15.0.0",
+    "textual>=0.86.0",
+]

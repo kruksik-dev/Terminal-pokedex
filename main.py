@@ -1,6 +1,4 @@
-def main():
-    print("Hello from textual-pokedex!")
-
+from pokedex_app import main
 
 if __name__ == "__main__":
     main()

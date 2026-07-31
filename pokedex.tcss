@@ -1,0 +1,74 @@
+Screen {
+    background: #020617;
+    color: #f8fafc;
+}
+
+#main-layout {
+    height: 1fr;
+    padding: 1 2;
+}
+
+#sidebar {
+    width: 38%;
+    padding: 1 2;
+    background: #0f172a;
+    border: round #38bdf8;
+}
+
+#detail-panel {
+    width: 62%;
+    padding: 1 2;
+    background: #111827;
+    border: round #f472b6;
+}
+
+.brand {
+    color: #67e8f9;
+    text-style: bold;
+    margin-bottom: 0;
+}
+
+.subtitle {
+    color: #94a3b8;
+    margin-bottom: 1;
+}
+
+.button-label {
+    color: #f59e0b;
+    text-style: bold;
+    margin-top: 1;
+    margin-bottom: 1;
+}
+
+.screen-title {
+    color: #f8fafc;
+    text-style: bold;
+    margin-bottom: 1;
+}
+
+Input {
+    border: round #67e8f9;
+    margin-bottom: 1;
+    background: #020617;
+    color: #f8fafc;
+}
+
+OptionList {
+    height: 1fr;
+    border: round #2dd4bf;
+    padding: 0 1;
+    background: #0f172a;
+    color: #e2e8f0;
+}
+
+#detail-content {
+    height: 1fr;
+    padding: 1 2;
+    color: #f8fafc;
+}
+
+.footer-hint {
+    color: #94a3b8;
+    margin-top: 1;
+    text-style: italic;
+}
