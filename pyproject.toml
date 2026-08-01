@@ -8,5 +8,6 @@ dependencies = [
     "httpx>=0.28.0",
     "pillow>=10.4.0",
     "rich>=15.0.0",
+    "rich-pixels>=3.0.1",
     "textual>=0.86.0",
 ]

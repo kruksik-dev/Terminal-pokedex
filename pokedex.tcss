@@ -1,74 +1,181 @@
 Screen {
     background: #020617;
-    color: #f8fafc;
 }
 
-#main-layout {
+#pokedex-body {
+    height: 100%;
+    background: #dc0a2d;
+    padding: 2;
+    border: round #7f1d1d;
+}
+
+#pokedex-screen {
     height: 1fr;
-    padding: 1 2;
 }
 
-#sidebar {
-    width: 38%;
-    padding: 1 2;
-    background: #0f172a;
-    border: round #38bdf8;
+/* LEWY LCD */
+#left-screen {
+    width: 55%;
+    background: #8bac0f;
+    border: thick black;
+    padding: 2;
+    margin-right: 2;
 }
 
-#detail-panel {
-    width: 62%;
-    padding: 1 2;
-    background: #111827;
-    border: round #f472b6;
-}
-
-.brand {
-    color: #67e8f9;
+#device-title {
+    height: 3;
+    background: #111;
+    color: white;
+    text-align: center;
     text-style: bold;
-    margin-bottom: 0;
 }
 
-.subtitle {
-    color: #94a3b8;
-    margin-bottom: 1;
+#sprite-display {
+    height: 1fr;
+    background: #e0f8cf;
+    color: black;
+    border: double black;
+    content-align: center middle;
 }
 
-.button-label {
-    color: #f59e0b;
+#pokemon-name {
+    height: 3;
+    background: #306230;
+    color: white;
     text-style: bold;
+    text-align: center;
+    content-align: center middle;
+}
+
+#description {
+    height: 8;
+    background: #9bbc0f;
+    color: black;
+    border: solid black;
+    padding: 1;
+}
+
+/* PRAWA STRONA */
+#right-screen {
+    width: 45%;
+    padding: 0;
+}
+
+#right-tabs {
+    height: 1fr;
+}
+
+TabbedContent {
+    background: transparent;
+}
+
+Tab {
+    text-style: bold;
+}
+
+TabPane {
+    padding: 1 0 0 0;
+}
+
+.section-title {
+    background: #991b1b;
+    color: white;
+    text-style: bold;
+    padding: 0 1;
+    height: 1;
     margin-top: 1;
-    margin-bottom: 1;
 }
 
-.screen-title {
-    color: #f8fafc;
+#stats-types-row {
+    height: 15;
+}
+
+#stats-box {
+    width: 65%;
+}
+
+#types-box {
+    width: 35%;
+}
+
+#stats {
+    height: 12;
+    background: #8bac0f;
+    color: black;
+    border: solid black;
+    padding: 1;
+}
+
+#types {
+    height: 12;
+    background: #65a30d;
+    color: white;
+    border: solid black;
+    padding: 1;
+}
+
+#evolution-row {
+    height: 9;
+}
+
+.evo-slot {
+    width: 1fr;
+    background: #8bac0f;
+    border: solid black;
+    margin-right: 1;
+    align: center top;
+    padding: 0 1;
+}
+
+.evo-slot.current-evo {
+    border: solid #fbbf24;
+    background: #a3d939;
+}
+
+.evo-index {
     text-style: bold;
-    margin-bottom: 1;
+    color: #306230;
+    text-align: center;
+    width: 100%;
+}
+
+.evo-sprite {
+    height: 5;
+    width: 100%;
+    content-align: center middle;
+}
+
+.evo-name {
+    text-align: center;
+    width: 100%;
+    color: black;
+}
+
+#moves {
+    height: 8;
+    background: #306230;
+    color: white;
+    border: solid black;
+    padding: 1;
 }
 
 Input {
-    border: round #67e8f9;
+    background: white;
+    color: black;
     margin-bottom: 1;
-    background: #020617;
-    color: #f8fafc;
 }
 
 OptionList {
     height: 1fr;
-    border: round #2dd4bf;
-    padding: 0 1;
-    background: #0f172a;
-    color: #e2e8f0;
+    background: #8bac0f;
+    color: black;
+    border: solid black;
 }
 
-#detail-content {
-    height: 1fr;
-    padding: 1 2;
-    color: #f8fafc;
-}
-
-.footer-hint {
-    color: #94a3b8;
-    margin-top: 1;
-    text-style: italic;
+#controls {
+    height: 3;
+    background: #111;
+    color: white;
+    text-align: center;
+    content-align: center middle;
 }

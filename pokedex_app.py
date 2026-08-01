@@ -1,58 +1,125 @@
 from __future__ import annotations
 
-from rich import box
-from rich.console import Group
-from rich.panel import Panel
-from rich.table import Table
-from rich.text import Text
+from io import BytesIO
+
+from PIL import Image
+from rich_pixels import Pixels
+
+from textual import work
 from textual.app import App, ComposeResult
 from textual.containers import Horizontal, Vertical
-from textual.widgets import Footer, Header, Input, OptionList, Static
+from textual.widgets import (
+    Footer,
+    Header,
+    Input,
+    OptionList,
+    Static,
+    TabbedContent,
+    TabPane,
+)
 
 from pokedex_service import PokedexService
 
+TYPE_COLORS = {
+    "Normal": "#A8A878",
+    "Fire": "#F08030",
+    "Water": "#6890F0",
+    "Electric": "#F8D030",
+    "Grass": "#78C850",
+    "Ice": "#98D8D8",
+    "Fighting": "#C03028",
+    "Poison": "#A040A0",
+    "Ground": "#E0C068",
+    "Flying": "#A890F0",
+    "Psychic": "#F85888",
+    "Bug": "#A8B820",
+    "Rock": "#B8A038",
+    "Ghost": "#705898",
+    "Dragon": "#7038F8",
+    "Dark": "#705848",
+    "Steel": "#B8B8D0",
+    "Fairy": "#EE99AC",
+}
+
+SPRITE_WIDTH = 30
+
 
 class PokedexApp(App):
-    """A premium-inspired Pokémon Pokédex built with Textual."""
-
     CSS_PATH = "pokedex.tcss"
 
-    BINDINGS = [("q", "quit", "Quit"), ("r", "refresh", "Refresh")]
+    BINDINGS = [
+        ("q", "quit", "Quit"),
+        ("r", "refresh", "Refresh"),
+        ("s", "toggle_shiny", "Shiny"),
+    ]
 
     def __init__(self) -> None:
         super().__init__()
+
         self.service = PokedexService()
+
         self._all_pokemon: list[dict[str, str]] = []
         self._visible_pokemon: list[dict[str, str]] = []
-        self._details_cache: dict[str, dict[str, object]] = {}
+        self._details_cache: dict[str, dict] = {}
+
+        self._current_data: dict | None = None
+        self._shiny = False
 
     def compose(self) -> ComposeResult:
-        yield Header(show_clock=True)
-        with Horizontal(id="main-layout"):
-            with Vertical(id="sidebar"):
-                yield Static("◉ POKÉDEX ◉", classes="brand")
-                yield Static("Nintendo-inspired terminal interface", classes="subtitle")
-                yield Static("[ A ] SEARCH", classes="button-label")
-                yield Input(placeholder="Search Pokémon...", id="search")
-                yield Static("[ B ] POKÉMON LIST", classes="button-label")
-                yield OptionList(id="pokemon-list")
-                yield Static("[ START ] VIEW • [ SELECT ] REFRESH", classes="button-label")
-            with Vertical(id="detail-panel"):
-                yield Static("◈ DATA SCREEN ◈", classes="screen-title")
-                yield Static("Loading Pokémon data...", id="detail-content")
-                yield Static("↑ ↓ navigate • ENTER inspect • r refresh", classes="footer-hint")
+        yield Header(show_clock=False)
+
+        with Vertical(id="pokedex-body"):
+            with Horizontal(id="pokedex-screen"):
+                with Vertical(id="left-screen"):
+                    yield Static("POKÉDEX", id="device-title")
+                    yield Static("Loading sprite...", id="sprite-display")
+                    yield Static("", id="pokemon-name")
+                    yield Static("", id="description")
+
+                with Vertical(id="right-screen"):
+                    with TabbedContent(id="right-tabs"):
+                        with TabPane("Details", id="details-tab"):
+                            with Horizontal(id="stats-types-row"):
+                                with Vertical(id="stats-box"):
+                                    yield Static("BASE STATS", classes="section-title")
+                                    yield Static("", id="stats")
+                                with Vertical(id="types-box"):
+                                    yield Static("TYPE", classes="section-title")
+                                    yield Static("", id="types")
+
+                            yield Static("EVOLUTION", classes="section-title")
+                            with Horizontal(id="evolution-row"):
+                                for i in range(3):
+                                    with Vertical(classes="evo-slot", id=f"evo-slot-{i}"):
+                                        yield Static(f"{'I' * (i + 1)}", classes="evo-index")
+                                        yield Static("", id=f"evo-sprite-{i}", classes="evo-sprite")
+                                        yield Static("", id=f"evo-name-{i}", classes="evo-name")
+
+                            yield Static("MOVES", classes="section-title")
+                            yield Static("", id="moves")
+
+                        with TabPane("Pokémon List", id="list-tab"):
+                            yield Input(placeholder="Search Pokémon...", id="search")
+                            yield OptionList(id="pokemon-list")
+
+            yield Static("↑ ↓ Navigate   ENTER Select   R Refresh   S Shiny", id="controls")
+
         yield Footer()
 
     async def on_mount(self) -> None:
         await self.load_pokemon()
 
     async def action_refresh(self) -> None:
+        self._details_cache.clear()
         await self.load_pokemon()
 
-    async def load_pokemon(self) -> None:
-        detail_panel = self.query_one("#detail-content", Static)
-        detail_panel.update("Fetching Pokémon data from PokéAPI...")
+    def action_toggle_shiny(self) -> None:
+        if not self._current_data:
+            return
+        self._shiny = not self._shiny
+        self._render_sprite(self._current_data)
 
+    async def load_pokemon(self) -> None:
         try:
             self._all_pokemon = await self.service.fetch_pokemon_index(limit=251)
             self._visible_pokemon = list(self._all_pokemon)
@@ -60,105 +127,139 @@ class PokedexApp(App):
 
             if self._visible_pokemon:
                 await self.show_pokemon_details(self._visible_pokemon[0]["name"])
-            else:
-                detail_panel.update("No Pokémon found.")
-        except Exception as exc:  # pragma: no cover - defensive UI path
-            detail_panel.update(f"Unable to load Pokémon data.\n{exc}")
+
+        except Exception as exc:
+            self.query_one("#description", Static).update(f"Error loading Pokédex: {exc}")
 
     def _populate_list(self) -> None:
-        option_list = self.query_one("#pokemon-list", OptionList)
-        option_list.clear_options()
-
-        if not self._visible_pokemon:
-            option_list.add_option("No Pokémon found")
-            return
-
-        for entry in self._visible_pokemon:
-            option_list.add_option(entry["name"].title())
+        option = self.query_one("#pokemon-list", OptionList)
+        option.clear_options()
+        for pokemon in self._visible_pokemon:
+            option.add_option(pokemon["name"].title())
 
     async def on_input_changed(self, event: Input.Changed) -> None:
         if event.input.id != "search":
             return
 
-        query = event.value.strip().lower()
-        if not query:
-            self._visible_pokemon = list(self._all_pokemon)
+        text = event.value.lower().strip()
+        if text:
+            self._visible_pokemon = [p for p in self._all_pokemon if text in p["name"]]
         else:
-            self._visible_pokemon = [
-                entry for entry in self._all_pokemon if query in entry["name"].lower()
-            ]
+            self._visible_pokemon = list(self._all_pokemon)
 
         self._populate_list()
-        if self._visible_pokemon:
-            await self.show_pokemon_details(self._visible_pokemon[0]["name"])
 
     async def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
-        if not self._visible_pokemon:
-            return
-        index = event.option_index
-        if 0 <= index < len(self._visible_pokemon):
-            await self.show_pokemon_details(self._visible_pokemon[index]["name"])
+        pokemon = self._visible_pokemon[event.option_index]
+        await self.show_pokemon_details(pokemon["name"])
 
     async def show_pokemon_details(self, name: str) -> None:
-        detail_panel = self.query_one("#detail-content", Static)
-        detail_panel.update("Loading Pokémon details...")
+        self._shiny = False
+        self.query_one("#sprite-display", Static).update("Loading sprite...")
 
         if name in self._details_cache:
-            detail_panel.update(self._build_panel(self._details_cache[name]))
-            return
+            data = self._details_cache[name]
+        else:
+            try:
+                data = await self.service.fetch_pokemon_details(name)
+            except Exception as exc:
+                self.query_one("#description", Static).update(f"Error: {exc}")
+                return
+            self._details_cache[name] = data
 
+        self._current_data = data
+        self._render_details(data)
+        self._render_sprite(data)
+        self._render_evolution(data)
+
+    def _render_details(self, data: dict) -> None:
+        self.query_one("#pokemon-name", Static).update(f"{data['name']}   NO.{data['id']:03}")
+        self.query_one("#description", Static).update(data["flavor_text"])
+
+        max_stat = 180
+        stat_lines = []
+        for stat_name, value in data["stats"]:
+            bar_len = max(1, round((value / max_stat) * 14))
+            bar = "█" * bar_len + "░" * (14 - bar_len)
+            stat_lines.append(f"{stat_name:<16}{bar} {value:>3}")
+        self.query_one("#stats", Static).update("\n".join(stat_lines))
+
+        type_lines = []
+        for type_name in data["types"]:
+            color = TYPE_COLORS.get(type_name, "#777777")
+            type_lines.append(f"[on {color}] {type_name.upper():^10} [/]")
+        self.query_one("#types", Static).update("\n".join(type_lines))
+
+        if data["moves"]:
+            move_lines = []
+            for move in data["moves"]:
+                power = move["power"] if move["power"] is not None else "-"
+                accuracy = move["accuracy"] if move["accuracy"] is not None else "-"
+                pp = move["pp"] if move["pp"] is not None else "-"
+                move_lines.append(
+                    f"Lv.{move['level']:<3} {move['name']:<16} "
+                    f"PWR {power:<4} ACC {accuracy:<4} PP {pp}"
+                )
+            self.query_one("#moves", Static).update("\n".join(move_lines))
+        else:
+            self.query_one("#moves", Static).update("No level-up moves found.")
+
+    def _render_evolution(self, data: dict) -> None:
+        evolution = data.get("evolution") or []
+
+        for i in range(3):
+            sprite_widget = self.query_one(f"#evo-sprite-{i}", Static)
+            name_widget = self.query_one(f"#evo-name-{i}", Static)
+            slot = self.query_one(f"#evo-slot-{i}", Vertical)
+
+            if i < len(evolution):
+                stage = evolution[i]
+                name_widget.update(stage["name"])
+                slot.set_class(stage["is_current"], "current-evo")
+                if stage["sprite_url"]:
+                    self._load_evo_sprite(stage["sprite_url"], f"#evo-sprite-{i}")
+                else:
+                    sprite_widget.update("?")
+            else:
+                name_widget.update("")
+                sprite_widget.update("")
+                slot.set_class(False, "current-evo")
+
+    @work(exclusive=False)
+    async def _load_evo_sprite(self, url: str, target_id: str) -> None:
+        pixels = await self._image_to_pixels(url, width=12)
         try:
-            detail_data = await self.service.fetch_pokemon_details(name)
-            self._details_cache[name] = detail_data
-            detail_panel.update(self._build_panel(detail_data))
-        except Exception as exc:  # pragma: no cover - defensive UI path
-            detail_panel.update(f"Unable to load details for {name.title()}.\n{exc}")
+            self.query_one(target_id, Static).update(pixels)
+        except Exception:
+            pass
 
-    def _build_panel(self, detail_data: dict[str, object]) -> Panel:
-        stats_table = Table(title="Base Stats", box=box.SIMPLE_HEAVY, show_header=True)
-        stats_table.add_column("Stat")
-        stats_table.add_column("Value")
+    def _render_sprite(self, data: dict) -> None:
+        url = data["shiny_sprite_url"] if self._shiny else data["sprite_url"]
+        if not url:
+            self.query_one("#sprite-display", Static).update("NO SPRITE")
+            return
+        self._load_main_sprite(url)
 
-        for stat_name, stat_value in detail_data["stats"]:
-            stats_table.add_row(stat_name, str(stat_value))
+    @work(exclusive=True)
+    async def _load_main_sprite(self, url: str) -> None:
+        pixels = await self._image_to_pixels(url, width=SPRITE_WIDTH)
+        try:
+            self.query_one("#sprite-display", Static).update(pixels)
+        except Exception:
+            pass
 
-        header = Group(
-            Text(f"{detail_data['name']}", style="bold #67e8f9"),
-            Text(
-                f"# {detail_data['id']} • Height: {detail_data['height']} m • Weight: {detail_data['weight']} kg",
-                style="#cbd5e1",
-            ),
-            Text(f"Types: {detail_data['types']}", style="bold #f472b6"),
-        )
+    async def _image_to_pixels(self, url: str, width: int) -> Pixels | str:
+        try:
+            raw = await self.service.fetch_image_bytes(url)
+            image = Image.open(BytesIO(raw)).convert("RGBA")
 
-        summary = Group(
-            Text("[ DATA CORE ]", style="bold #38bdf8"),
-            Text(str(detail_data["flavor_text"]), style="#f8fafc"),
-        )
+            ratio = image.height / image.width
+            height = max(1, int(width * ratio * 0.5))
+            image = image.resize((width, height))
 
-        sprite_link = Text("[ IMAGE ]", style="bold #f59e0b")
-        if detail_data.get("sprite_url"):
-            sprite_link = Text.from_markup(
-                f"[link={detail_data['sprite_url']}]◉ VIEW IMAGE ◉[/link]"
-            )
-
-        content = Group(
-            header,
-            Text("", style="white"),
-            Text("[ STATUS ]", style="bold #f59e0b"),
-            summary,
-            Text("", style="white"),
-            sprite_link,
-            Text("", style="white"),
-            stats_table,
-        )
-
-        return Panel.fit(
-            content,
-            title="◉ POKÉMON DATA ◉",
-            border_style="#38bdf8",
-            padding=(1, 2),
-        )
+            return Pixels.from_image(image)
+        except Exception:
+            return "NO SPRITE"
 
 
 def main() -> None:
