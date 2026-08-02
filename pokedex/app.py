@@ -353,21 +353,37 @@ class PokedexApp(App[None]):
 
     def _play_entry_transition(self) -> None:
         left_screen = self.query_one("#left-screen", Vertical)
-        left_screen.styles.animate("opacity", 0.92, duration=0.08)
-        left_screen.styles.animate("opacity", 1.0, duration=0.18)
-
         sprite = self.query_one("#sprite-display", Static)
-        sprite.styles.animate("offset", "0 -1", duration=0.08)
-        sprite.styles.animate("offset", "0 0", duration=0.2)
-        sprite.styles.animate("opacity", 0.85, duration=0.08)
-        sprite.styles.animate("opacity", 1.0, duration=0.16)
+        left_screen.styles.opacity = 0.75
+        sprite.styles.opacity = 0.0
+
+        def reveal() -> None:
+            left_screen.styles.animate(
+                "opacity",
+                1.0,
+                duration=0.22,
+            )
+            sprite.styles.animate(
+                "opacity",
+                1.0,
+                duration=0.28,
+            )
+
+        self.set_timer(0.05, reveal)
 
     def _trigger_entry_animation(self) -> None:
         name_widget = self.query_one("#pokemon-name", Static)
-        name_widget.styles.animate("opacity", 0.7, duration=0.08)
-        name_widget.styles.animate("opacity", 1.0, duration=0.16)
-        name_widget.styles.animate("offset", "0 -1", duration=0.08)
-        name_widget.styles.animate("offset", "0 0", duration=0.16)
+
+        name_widget.styles.opacity = 0.0
+
+        def reveal_name() -> None:
+            name_widget.styles.animate(
+                "opacity",
+                1.0,
+                duration=0.25,
+            )
+
+        self.set_timer(0.12, reveal_name)
 
     @work(exclusive=False)
     async def _load_evo_sprite(self, url: str, target_id: str) -> None:
@@ -415,5 +431,5 @@ def _try_resize_terminal(width: int, height: int) -> None:
 
 
 def main() -> None:
-    _try_resize_terminal(180, 45)
-    PokedexApp().run(size=(180, 45))
+    _try_resize_terminal(200, 80)
+    PokedexApp().run(size=(200, 80))

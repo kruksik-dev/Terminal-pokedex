@@ -263,6 +263,12 @@ OptionList > .option-list--option.-selected {
     content-align: center middle;
 }
 
+#sprite-display,
+#pokemon-name,
+#left-screen {
+    transition: opacity 180ms out_cubic;
+}
+
 App {
     layout: vertical;
 }
