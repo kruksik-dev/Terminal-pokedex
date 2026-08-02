@@ -93,6 +93,44 @@ git clone https://github.com/yourusername/textual-pokedex.git
 cd textual-pokedex
 ```
 
+---
+
+### Option A: Using `uv` (recommended)
+
+[uv](https://github.com/astral-sh/uv) is a fast Python package and project manager that handles the virtual environment and dependency installation for you.
+
+**Install uv** (if you don't have it yet)
+
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+**Windows (PowerShell)**
+
+```powershell
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+```
+
+**Sync dependencies and create the environment**
+
+```bash
+uv sync
+or
+uv sync --extra dev (for development)
+```
+
+**Launch the application**
+
+```bash
+uv run main.py
+```
+
+That's it — `uv sync` creates the `.venv` automatically and installs all dependencies.
+
+---
+
+### Option B: Using `venv` + `pip`
+
 ### Create a virtual environment
 
 ```bash
