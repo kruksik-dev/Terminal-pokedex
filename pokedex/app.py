@@ -261,6 +261,7 @@ class PokedexApp(App[None]):
         self._render_favorites_summary()
         self._render_comparison_summary()
         self._populate_list()
+        self._play_scan_pulse()
         self._play_entry_transition()
         self._trigger_entry_animation()
 
@@ -354,36 +355,70 @@ class PokedexApp(App[None]):
     def _play_entry_transition(self) -> None:
         left_screen = self.query_one("#left-screen", Vertical)
         sprite = self.query_one("#sprite-display", Static)
-        left_screen.styles.opacity = 0.75
+
+        # startowy stan skanowania
+        left_screen.styles.opacity = 0.55
         sprite.styles.opacity = 0.0
 
-        def reveal() -> None:
+        def screen_reveal() -> None:
             left_screen.styles.animate(
-                "opacity",
-                1.0,
-                duration=0.22,
-            )
-            sprite.styles.animate(
-                "opacity",
-                1.0,
-                duration=0.28,
-            )
-
-        self.set_timer(0.05, reveal)
-
-    def _trigger_entry_animation(self) -> None:
-        name_widget = self.query_one("#pokemon-name", Static)
-
-        name_widget.styles.opacity = 0.0
-
-        def reveal_name() -> None:
-            name_widget.styles.animate(
                 "opacity",
                 1.0,
                 duration=0.25,
             )
 
-        self.set_timer(0.12, reveal_name)
+        def sprite_reveal() -> None:
+            sprite.styles.animate(
+                "opacity",
+                1.0,
+                duration=0.35,
+            )
+
+        self.set_timer(0.04, screen_reveal)
+        self.set_timer(0.12, sprite_reveal)
+
+    def _trigger_entry_animation(self) -> None:
+        name = self.query_one("#pokemon-name", Static)
+        facts = self.query_one("#quick-facts", Static)
+        description = self.query_one("#description", Static)
+        status = self.query_one("#status-pill", Static)
+
+        widgets = [
+            (name, 0.05),
+            (status, 0.10),
+            (facts, 0.16),
+            (description, 0.22),
+        ]
+
+        for widget, delay in widgets:
+            widget.styles.opacity = 0.0
+
+            def reveal(target: Any = widget) -> None:
+                target.styles.animate(
+                    "opacity",
+                    1.0,
+                    duration=0.22,
+                )
+
+            self.set_timer(delay, reveal)
+
+    def _play_scan_pulse(self) -> None:
+        screen = self.query_one("#left-screen", Vertical)
+
+        screen.styles.animate(
+            "opacity",
+            0.75,
+            duration=0.08,
+        )
+
+        def restore() -> None:
+            screen.styles.animate(
+                "opacity",
+                1.0,
+                duration=0.22,
+            )
+
+        self.set_timer(0.08, restore)
 
     @work(exclusive=False)
     async def _load_evo_sprite(self, url: str, target_id: str) -> None:

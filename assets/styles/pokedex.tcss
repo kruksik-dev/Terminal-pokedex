@@ -263,10 +263,18 @@ OptionList > .option-list--option.-selected {
     content-align: center middle;
 }
 
+
+#left-screen,
 #sprite-display,
 #pokemon-name,
-#left-screen {
+#status-pill,
+#quick-facts,
+#description {
     transition: opacity 180ms out_cubic;
+}
+
+#left-screen {
+    transition: opacity 220ms out_cubic;
 }
 
 App {
