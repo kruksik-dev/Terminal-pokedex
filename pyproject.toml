@@ -1,7 +1,39 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "textual-pokedex"
-version = "0.1.0"
-description = "Add your description here"
+version = "1.0.0"
+description = "A Pokémon Pokédex built with Textual"
 readme = "README.md"
 requires-python = ">=3.13"
-dependencies = []
+dependencies = [
+    "httpx>=0.28.0",
+    "pillow>=10.4.0",
+    "rich>=15.0.0",
+    "rich-pixels>=3.0.1",
+    "textual>=0.86.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "mypy>=1.11.0",
+    "pre-commit>=4.0.0",
+    "pytest>=8.0.0",
+    "ruff>=0.6.0",
+]
+
+[tool.setuptools.packages.find]
+include = ["pokedex*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+packages = ["pokedex"]
