@@ -11,3 +11,22 @@ dependencies = [
     "rich-pixels>=3.0.1",
     "textual>=0.86.0",
 ]
+
+[project.optional-dependencies]
+dev = [
+    "mypy>=1.11.0",
+    "pre-commit>=4.0.0",
+    "pytest>=8.0.0",
+    "ruff>=0.6.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+packages = ["pokedex"]

@@ -1,4 +1,4 @@
-from pokedex_app import main
+from pokedex.app import main
 
 if __name__ == "__main__":
     main()

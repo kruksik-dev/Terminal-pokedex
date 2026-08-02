@@ -7,7 +7,7 @@ import httpx
 
 
 class PokedexService:
-    """Warstwa serwisowa odpowiedzialna za komunikację z PokéAPI."""
+    """Service layer for fetching Pokédex data from PokéAPI."""
 
     BASE_URL = "https://pokeapi.co/api/v2"
     SPRITE_REPO = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon"
@@ -34,7 +34,7 @@ class PokedexService:
             species_payload = species_resp.json()
 
             evolution_url = species_payload.get("evolution_chain", {}).get("url")
-            evolution_chain_payload = {}
+            evolution_chain_payload: dict[str, Any] = {}
             if evolution_url:
                 evo_resp = await client.get(evolution_url)
                 evo_resp.raise_for_status()
@@ -58,6 +58,9 @@ class PokedexService:
             (stat["stat"]["name"].replace("-", " ").title(), stat["base_stat"])
             for stat in pokemon_payload.get("stats", [])
         ]
+        abilities = [
+            ability["ability"]["name"].title() for ability in pokemon_payload.get("abilities", [])
+        ]
 
         sprites = pokemon_payload.get("sprites", {})
         artwork = sprites.get("other", {}).get("official-artwork", {})
@@ -72,6 +75,8 @@ class PokedexService:
             "id": pokemon_payload["id"],
             "height": pokemon_payload["height"] / 10,
             "weight": pokemon_payload["weight"] / 10,
+            "base_experience": pokemon_payload.get("base_experience", 0),
+            "abilities": abilities,
             "types": types,
             "flavor_text": flavor_text,
             "stats": stats_rows,
@@ -81,7 +86,34 @@ class PokedexService:
             "moves": moves,
         }
 
-    def _parse_evolution_chain(self, payload: dict, current_name: str) -> list[dict[str, Any]]:
+    @staticmethod
+    def format_quick_facts(
+        height: float, weight: float, base_experience: int, abilities: list[str]
+    ) -> str:
+        ability_text = ", ".join(abilities[:3]) if abilities else "—"
+        return (
+            f"Height {height:.1f} m • Weight {weight:.1f} kg\n"
+            f"Base XP {base_experience} • Abilities {ability_text}"
+        )
+
+    @staticmethod
+    def format_compare_summary(left: dict[str, Any], right: dict[str, Any]) -> str:
+        left_stats = dict(left.get("stats", []))
+        right_stats = dict(right.get("stats", []))
+        shared_keys = sorted(set(left_stats) | set(right_stats))
+        lines = [
+            f"{left['name']} vs {right['name']}",
+            f"Types: {', '.join(left.get('types', []))} | {', '.join(right.get('types', []))}",
+        ]
+        for key in shared_keys:
+            left_value = left_stats.get(key, "—")
+            right_value = right_stats.get(key, "—")
+            lines.append(f"{key}: {left_value} | {right_value}")
+        return "\n".join(lines)
+
+    def _parse_evolution_chain(
+        self, payload: dict[str, Any], current_name: str
+    ) -> list[dict[str, Any]]:
         chain_node = payload.get("chain")
         if not chain_node:
             return []
@@ -109,7 +141,7 @@ class PokedexService:
         return stages[:3]
 
     async def _fetch_top_moves(
-        self, client: httpx.AsyncClient, moves_payload: list[dict]
+        self, client: httpx.AsyncClient, moves_payload: list[dict[str, Any]]
     ) -> list[dict[str, Any]]:
         level_up: dict[str, int] = {}
 
@@ -137,8 +169,9 @@ class PokedexService:
 
         moves: list[dict[str, Any]] = []
         for (name, level), response in zip(chosen, responses):
-            if isinstance(response, Exception):
+            if isinstance(response, BaseException):
                 continue
+            response.raise_for_status()
             data = response.json()
             moves.append(
                 {
