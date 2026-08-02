@@ -58,8 +58,6 @@ pokedex/
 assets/
 ├── styles/
 │   └── pokedex.tcss
-│
-legacy/             # Legacy reference code
 tests/              # Test suite
 main.py             # Entry point
 ```
